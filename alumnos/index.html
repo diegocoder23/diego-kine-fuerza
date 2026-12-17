@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Área de alumnos · diego_kine_fuerza</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e0f11">
+<link rel="icon" href="../logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="../tools.css">
+<style>
+[hidden]{display:none!important}
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px max(16px,5vw)}
+.gate .card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px 26px;box-shadow:var(--shadow)}
+.gate .top{text-align:center;margin-bottom:22px}
+.gate .top img{height:86px;width:auto}
+.gate h1{font-size:24px;margin:12px 0 6px}
+.gate .top p{color:var(--muted);font-size:14px;line-height:1.5}
+.gate form{display:grid;gap:12px}
+.gate label{font-size:13px;font-weight:600;color:var(--muted)}
+.gate input{width:100%;background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-size:16px;color:var(--text);margin-top:6px}
+.gate input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.gate .btn{justify-content:center;width:100%;box-sizing:border-box}
+.gate .alt{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;margin-top:14px}
+.gate .alt button,.gate .alt a{all:unset;cursor:pointer;color:var(--accent);font-weight:600}
+.gate .msg{font-size:14px;line-height:1.55;border-radius:12px;padding:12px 14px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.gate .msg.err{border-color:rgba(255,90,95,.5);background:rgba(255,90,95,.08)}
+.gate .msg.ok{border-color:rgba(62,207,142,.5);background:rgba(62,207,142,.08)}
+.gate .back{display:block;text-align:center;margin-top:18px;font-size:13px;color:var(--muted)}
+.add-student{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:18px}
+.student{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.student .who{flex:1;min-width:180px}
+.student .who b{display:block}
+.student .who small{color:var(--muted)}
+.lesson .thumb img.yt{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+.video iframe{width:100%;height:100%;border:0;display:block}
+</style>
+</head>
+<body>
+<div class="gate" id="gate">
+  <div class="card">
+    <div class="top">
+      <img src="../logo.png" alt="Logo de diego_kine_fuerza">
+      <h1 id="g-title">Área de alumnos</h1>
+      <p id="g-sub">Cargando…</p>
+    </div>
+    <div id="g-body"></div>
+  </div>
+</div>
+
+<div id="shell" hidden>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <img class="logo" src="../logo.png" alt="" style="width:auto;height:48px">
+      <div>
+        <div class="brand-name">diego_kine_fuerza</div>
+        <div class="brand-sub">Fuerza · Kinesiología</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-card">
+      <div class="k">Tu progreso</div>
+      <div class="v">Coaching 1:1</div>
+      <div class="bar"><i id="side-progress" style="width:0%"></i></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:8px" id="side-progress-txt">0% de las clases vistas</div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div class="mobile-brand"><img src="../logo.png" alt="" style="height:36px;width:auto"><b class="display" style="font-size:15px">diego_kine_fuerza</b></div>
+      <div style="color:var(--muted);font-size:14px" class="greet" id="greet">Hola 👋</div>
+      <button class="mini" id="logout">Salir</button>
+    </div>
+
+    <div class="admin-bar" id="admin-bar">
+      <span>🛠️ <b>Modo administrador</b> · solo tú ves estos controles</span>
+      <button class="mini" id="seed-btn" hidden>Cargar contenido inicial</button>
+      <span class="sp"></span>
+      <label class="switch"><input type="checkbox" id="admin-toggle" checked> Mostrar controles</label>
+    </div>
+
+    <!-- ================= INICIO ================= -->
+    <section class="view" id="view-inicio">
+      <div class="hero">
+        <div>
+          <div class="eyebrow">Área de alumnos · Coaching 1:1</div>
+          <h1>Deja de ser <span>gordiflaco</span>.<br>Sin matarte entrenando.</h1>
+          <p>Clases pregrabadas, herramientas basadas en evidencia y recursos para ganar músculo, perder grasa y entender el <i>por qué</i> de cada cosa que hacemos en tu programa.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" id="continue-btn">▶ Continuar clase</button>
+            <button class="btn btn-ghost" data-go="herramientas">Abrir herramientas</button>
+          </div>
+        </div>
+        <img class="big-logo" src="../logo.png" alt="Logo de diego_kine_fuerza: un oso levantando una barra">
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="k">Clases vistas</div><div class="v" id="st-done">0 <small>/ 0</small></div><div class="bar"><i id="st-bar" style="width:0"></i></div></div>
+        <div class="stat"><div class="k">Horas de contenido</div><div class="v" id="st-hours">0<small> h</small></div></div>
+        <div class="stat"><div class="k">Herramientas activas</div><div class="v" id="st-tools">0</div></div>
+        <div class="stat"><div class="k">Recursos</div><div class="v" id="st-res">0</div></div>
+      </div>
+
+      <div class="section-head"><div><h2>Mensaje de tu coach</h2></div><button class="mini adm" id="edit-coach">✎ Editar mensaje</button></div>
+      <div class="coach-msg">
+        <img src="../logo.png" alt="" style="height:36px;width:auto;flex:none">
+        <div>
+          <div class="who" id="coach-title">Tu coach</div>
+          <div class="txt" id="coach-txt">Cargando…</div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div><h2>Sigue aprendiendo</h2><p>Las próximas clases recomendadas para ti</p></div>
+        <button class="link" data-go="clases">Ver todas →</button>
+      </div>
+      <div class="grid" id="home-lessons"></div>
+
+      <div class="section-head">
+        <div><h2>Herramientas rápidas</h2><p>Calculadoras y cribados para usar en el gimnasio</p></div>
+        <button class="link" data-go="herramientas">Ver todas →</button>
+      </div>
+      <div class="grid" id="home-tools"></div>
+    </section>
+
+    <!-- ================= CLASES ================= -->
+    <section class="view" id="view-clases">
+      <div class="eyebrow">Biblioteca</div>
+      <h1 style="font-size:clamp(26px,3.5vw,36px);margin:8px 0 6px">Clases pregrabadas</h1>
+      <p style="color:var(--muted)">Organizadas por módulos. Ve a tu ritmo; las clases que marques como vistas se recuerdan en este dispositivo.</p>
+
+      <div class="section-head"><div><h2>Módulos</h2></div><button class="mini adm" id="add-module">+ Nuevo módulo</button></div>
+      <div class="modules" id="modules"></div>
+
+      <div class="section-head"><div><h2>Todas las clases</h2></div><button class="btn btn-primary adm" id="add-lesson">+ Nueva clase</button></div>
+      <div class="toolbar">
+        <div class="chips" id="chips"></div>
+        <label class="search">🔍<input id="search" placeholder="Buscar clase…" aria-label="Buscar clase"></label>
+      </div>
+      <div class="grid" id="all-lessons"></div>
+    </section>
+
+    <!-- ================= HERRAMIENTAS ================= -->
+    <section class="view" id="view-herramientas">
+      <div class="eyebrow">Herramientas</div>
+      <h1 style="font-size:clamp(26px,3.5vw,36px);margin:8px 0 6px">Calculadoras y cribados</h1>
+      <p style="color:var(--muted);max-width:680px">Herramientas basadas en evidencia para programar, autorregular y orientarte ante molestias. Los cribados son orientativos y no sustituyen una valoración presencial.</p>
+      <div class="section-head"><div><h2>Entrenamiento</h2></div></div>
+      <div class="grid" id="tools-train"></div>
+      <div class="section-head"><div><h2>Dolor y molestias</h2></div></div>
+      <div class="grid" id="tools-pain"></div>
+    </section>
+
+    <!-- ================= RECURSOS ================= -->
+    <section class="view" id="view-recursos">
+      <div class="eyebrow">Recursos</div>
+      <h1 style="font-size:clamp(26px,3.5vw,36px);margin:8px 0 6px">Guías y descargables</h1>
+      <p style="color:var(--muted)">Material de apoyo para complementar las clases.</p>
+      <div class="section-head"><div><h2>Descargables</h2></div><button class="btn btn-primary adm" id="add-resource">+ Nuevo recurso</button></div>
+      <div style="display:grid;gap:12px" id="resources"></div>
+    </section>
+    <!-- ================= ALUMNOS (solo admin) ================= -->
+    <section class="view" id="view-alumnos">
+      <div class="eyebrow">Administración</div>
+      <h1 style="font-size:clamp(26px,3.5vw,36px);margin:8px 0 6px">Alumnos con acceso</h1>
+      <p style="color:var(--muted);max-width:680px">Agrega el correo de cada alumno al contratar un plan. Con ese mismo correo crea su cuenta en esta página. Si apagas el interruptor, pierde el acceso al instante.</p>
+      <form class="form add-student" id="add-student">
+        <div class="field"><label for="s-email">Correo del alumno</label><input id="s-email" type="email" required placeholder="alumno@gmail.com"></div>
+        <div class="field"><label for="s-name">Nombre</label><input id="s-name" placeholder="Nombre y apellido"></div>
+        <div class="field"><label for="s-plan">Plan</label><select id="s-plan"><option>Plan Semestral</option><option>Plan Trimestral con Llamadas</option><option>Plan Trimestral</option></select></div>
+        <div class="field" style="align-self:end"><button class="btn btn-primary" type="submit">+ Dar acceso</button></div>
+      </form>
+      <span class="status" id="s-st"></span>
+      <div style="display:grid;gap:10px;margin-top:18px" id="students"></div>
+    </section>
+  </main>
+</div>
+
+<nav class="tabbar" id="tabbar"></nav>
+
+</div>
+
+<script src="../tools-base.js"></script>
+<script src="tools-pro.js"></script>
+<script src="firebase-config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

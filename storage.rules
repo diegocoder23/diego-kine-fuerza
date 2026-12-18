@@ -1,0 +1,21 @@
+rules_version = '2';
+// Reglas de Storage: solo el administrador sube vídeos; solo alumnos activos y el admin los ven.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function isAdmin() { return signedIn() && firestore.exists(/databases/(default)/documents/admins/$(myEmail())); }
+    function isStudent() {
+      return signedIn()
+        && firestore.exists(/databases/(default)/documents/alumnos/$(myEmail()))
+        && firestore.get(/databases/(default)/documents/alumnos/$(myEmail())).data.active == true;
+    }
+    match /videos/{file} {
+      allow read: if isAdmin() || isStudent();
+      allow create, update: if isAdmin()
+        && request.resource.contentType.matches('video/.*')
+        && request.resource.size < 4 * 1024 * 1024 * 1024;
+      allow delete: if isAdmin();
+    }
+  }
+}

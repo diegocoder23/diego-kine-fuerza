@@ -186,7 +186,9 @@ function videoInfo(u){
     return {embed:`https://drive.google.com/file/d/${m[1]}/preview`, url:u};
   return {url:u};
 }
-const hasVideo = l => !!videoInfo(l.videoUrl);
+// Vídeo de una clase: el archivo subido tiene prioridad; los enlaces antiguos siguen funcionando
+const lessonVideo = l => l.video?.url && safeUrl(l.video.url) ? {file:l.video.url} : videoInfo(l.videoUrl);
+const hasVideo = l => !!lessonVideo(l);
 
 /* ---------- Progreso (se guarda en tu cuenta) ---------- */
 async function saveDone(){
@@ -198,7 +200,7 @@ async function saveDone(){
    Clases
    ========================================================= */
 function lessonCard(l){
-  const m = modOf(l.module), isDone = done.has(l.id), v = videoInfo(l.videoUrl);
+  const m = modOf(l.module), isDone = done.has(l.id), v = lessonVideo(l);
   const c = el("article",{class:"lesson",tabindex:"0"},`
     <div class="thumb" style="background:radial-gradient(circle at 80% 10%,${esc(m.color)}55,transparent 55%),linear-gradient(135deg,#2a2e34,#16181b)">
       ${v?.thumb?`<img class="yt" src="${esc(v.thumb)}" alt="" loading="lazy">`:""}
@@ -217,8 +219,10 @@ function lessonCard(l){
   return c;
 }
 function openLesson(l){
-  const m = modOf(l.module), v = videoInfo(l.videoUrl);
-  const media = v?.embed
+  const m = modOf(l.module), v = lessonVideo(l);
+  const media = v?.file
+    ? `<video controls playsinline preload="metadata" controlslist="nodownload" src="${esc(v.file)}"></video>`
+    : v?.embed
     ? `<iframe src="${esc(v.embed)}" title="${esc(l.title)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`
     : v ? `<div class="ph"><a class="btn btn-primary" href="${esc(v.url)}" target="_blank" rel="noopener">▶ Ver la clase</a><div style="font-size:13px;margin-top:10px">Se abre en una pestaña nueva.</div></div>`
     : `<div class="ph"><span class="play">▶</span><div style="font-weight:700;color:var(--text)">Vídeo próximamente</div><div style="font-size:13px;margin-top:4px">Esta clase se está grabando.</div></div>`;
@@ -400,29 +404,61 @@ function lessonForm(l){
       <div class="field"><label for="f-min">Duración (min)</label><input id="f-min" type="number" min="1" value="${esc(l.minutes||"")}"></div>
       <div class="field"><label for="f-lvl">Nivel</label><select id="f-lvl">${optList([["Básico","Básico"],["Intermedio","Intermedio"],["Avanzado","Avanzado"]], l.level||"Básico")}</select></div>
       <div class="field"><label for="f-ord">Orden en el módulo</label><input id="f-ord" type="number" value="${esc(l.order??"")}"></div>
-      <div class="field full"><label for="f-url">Enlace del vídeo</label><input id="f-url" type="url" placeholder="https://youtu.be/…" value="${esc(l.videoUrl)}">
-        <div class="upload-note">Sube el vídeo a YouTube como <b>«No listado»</b> y pega aquí su enlace: se verá dentro de la página. También sirven Vimeo y Google Drive (compartido con «cualquiera con el enlace»).</div></div>
+      <div class="field full"><label for="f-file">Vídeo de la clase</label>
+        ${l.video?.url?`<div class="upload-note" style="margin:0 0 8px;color:var(--ok)">✓ Esta clase ya tiene un vídeo subido${l.video.name?` (${esc(l.video.name)})`:""}. Si eliges otro, lo reemplaza.</div>`:""}
+        <input id="f-file" type="file" accept="video/*">
+        <div class="upload-note">Elige el vídeo desde tu celular o computadora. Mejor en MP4. Mientras se sube, no cierres esta ventana.</div>
+        <div id="f-prog" hidden style="margin-top:10px"><progress max="100" value="0" style="width:100%;accent-color:var(--accent)"></progress><div class="upload-note" id="f-pct"></div></div></div>
       <div class="field full"><label for="f-pts">Puntos de la clase (uno por línea)</label><textarea id="f-pts">${esc((l.points||[]).join("\n"))}</textarea></div>
       <label class="check full"><input type="checkbox" id="f-new" ${l.isNew?"checked":""}> Marcar como «Nueva»</label>
     </form>${formFoot(isNew)}`, b=>{
     const st = b.querySelector("#f-st");
     b.querySelector("#f").onsubmit = e=>e.preventDefault();
     b.querySelector("#f-save").onclick = async ev=>{
-      const title = b.querySelector("#f-title").value.trim(), url = b.querySelector("#f-url").value.trim();
+      const title = b.querySelector("#f-title").value.trim(), file = b.querySelector("#f-file").files[0];
       if(!title) return fail(st,"Escribe un título.");
-      if(url && !safeUrl(url)) return fail(st,"El enlace debe empezar por https://");
-      ev.target.disabled = true; st.className="status"; st.textContent="Guardando…";
+      if(file && !/^video\//.test(file.type||"video/")) return fail(st,"Ese archivo no es un vídeo.");
+      if(file && file.size > 4*1024**3) return fail(st,"El vídeo pesa más de 4 GB. Expórtalo en menor calidad (720p o 1080p).");
+      ev.target.disabled = true; st.className="status";
       const data = {
         title, module: b.querySelector("#f-mod").value, minutes: +b.querySelector("#f-min").value || null,
         level: b.querySelector("#f-lvl").value, order: b.querySelector("#f-ord").value===""?null:+b.querySelector("#f-ord").value,
         points: b.querySelector("#f-pts").value.split("\n").map(s=>s.trim()).filter(Boolean),
-        videoUrl: url || null, isNew: b.querySelector("#f-new").checked, updatedAt: new Date().toISOString()
+        video: l.video || null, videoUrl: l.videoUrl || null,
+        isNew: b.querySelector("#f-new").checked, updatedAt: new Date().toISOString()
       };
-      try{ isNew ? await S.fb.db.add("lessons", data) : await S.fb.db.set("lessons/"+l.id, data); dlg.close(); }
-      catch(err){ fail(st,"No se pudo guardar."); ev.target.disabled=false; }
+      const oldPath = l.video?.path;
+      let up = null;
+      const guard = e=>{ e.preventDefault(); e.returnValue=""; };
+      const onClose = ()=>up?.cancel();
+      try{
+        if(file){
+          const prog = b.querySelector("#f-prog"), bar = prog.querySelector("progress"), pct = b.querySelector("#f-pct");
+          prog.hidden = false; st.textContent = "Subiendo vídeo…";
+          window.addEventListener("beforeunload", guard); dlg.addEventListener("close", onClose, {once:true});
+          const name = file.name.normalize("NFD").replace(/[^\w.-]+/g,"-").slice(-60);
+          up = S.fb.files.upload(`videos/${Date.now()}-${name}`, file, f=>{ bar.value = Math.round(f*100); pct.textContent = `${Math.round(f*100)}% · ${(file.size*f/1024**2).toFixed(0)} de ${(file.size/1024**2).toFixed(0)} MB`; });
+          const r = await up;
+          data.video = {path:r.path, url:r.url, name:file.name, size:file.size}; data.videoUrl = null;
+          dlg.removeEventListener("close", onClose);
+        }
+        st.textContent = "Guardando…";
+        isNew ? await S.fb.db.add("lessons", data) : await S.fb.db.set("lessons/"+l.id, data);
+        if(file && oldPath) S.fb.files.remove(oldPath).catch(()=>{});
+        window.removeEventListener("beforeunload", guard);
+        dlg.close();
+      }catch(err){
+        window.removeEventListener("beforeunload", guard); dlg.removeEventListener("close", onClose);
+        if(!b.isConnected) return;
+        fail(st, err?.code==="storage/canceled" ? "Subida cancelada."
+          : err?.code==="storage/unauthorized" ? "Firebase no permitió subir el vídeo. Revisa que las reglas de Storage estén publicadas."
+          : String(err?.code||"").startsWith("storage/") ? "No se pudo subir el vídeo. Revisa tu conexión y que Storage esté activado en Firebase."
+          : "No se pudo guardar.");
+        ev.target.disabled=false;
+      }
     };
     const del = b.querySelector("#f-del");
-    if(del) del.onclick = ()=>confirmDelete(del, async ()=>{ try{ await S.fb.db.del("lessons/"+l.id); dlg.close(); }catch(e){ fail(st,"No se pudo eliminar."); } });
+    if(del) del.onclick = ()=>confirmDelete(del, async ()=>{ try{ await S.fb.db.del("lessons/"+l.id); if(l.video?.path) S.fb.files.remove(l.video.path).catch(()=>{}); dlg.close(); }catch(e){ fail(st,"No se pudo eliminar."); } });
   });
 }
 

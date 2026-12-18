@@ -8,6 +8,9 @@ import {
 import {
   getFirestore, collection, doc, onSnapshot, getDoc, setDoc, deleteDoc, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  getStorage, ref as sRef, uploadBytesResumable, getDownloadURL, deleteObject
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
 export function init(cfg){
   const app = initializeApp(cfg);
@@ -17,6 +20,8 @@ export function init(cfg){
   const db = getFirestore(app);
   const ref = p => doc(db, ...p.split("/"));
   const pack = d => ({ id: d.id, ...d.data() });
+  let storage = null;
+  const st = () => storage || (storage = getStorage(app));
 
   return {
     auth: {
@@ -38,6 +43,19 @@ export function init(cfg){
       add: (col, data) => setDoc(doc(collection(db, col)), data),
       del: p => deleteDoc(ref(p)),
       batchSet: async (items) => { const b = writeBatch(db); items.forEach(([p, d]) => b.set(ref(p), d)); await b.commit(); }
+    },
+    files: {
+      // Sube un archivo mostrando el progreso (0 a 1). Devuelve {path, url}; .cancel() la detiene.
+      upload: (path, file, onProgress) => {
+        const task = uploadBytesResumable(sRef(st(), path), file, { contentType: file.type || "video/mp4", cacheControl: "public, max-age=31536000" });
+        const p = new Promise((resolve, reject) => task.on("state_changed",
+          s => onProgress && onProgress(s.totalBytes ? s.bytesTransferred / s.totalBytes : 0),
+          reject,
+          async () => resolve({ path, url: await getDownloadURL(task.snapshot.ref) })));
+        p.cancel = () => task.cancel();
+        return p;
+      },
+      remove: path => deleteObject(sRef(st(), path))
     }
   };
 }

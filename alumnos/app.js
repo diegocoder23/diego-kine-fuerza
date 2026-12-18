@@ -189,6 +189,8 @@ function videoInfo(u){
 // Vídeo de una clase: el archivo subido tiene prioridad; los enlaces antiguos siguen funcionando
 const lessonVideo = l => l.video?.url && safeUrl(l.video.url) ? {file:l.video.url} : videoInfo(l.videoUrl);
 const hasVideo = l => !!lessonVideo(l);
+// Subida directa de vídeos (Firebase Storage). Requiere el plan Blaze: dejar en false mientras no esté activado.
+const VIDEO_UPLOAD = false;
 
 /* ---------- Progreso (se guarda en tu cuenta) ---------- */
 async function saveDone(){
@@ -229,6 +231,7 @@ function openLesson(l){
   const pts = Array.isArray(l.points) ? l.points : [];
   openDialog(`${lessonLabel(l)} · ${l.title||""}`, `
     <div class="video">${media}</div>
+    ${v?.embed && v.url ? `<div style="text-align:right;margin-top:8px"><a class="link" href="${esc(v.url)}" target="_blank" rel="noopener">¿No se ve? Ver en YouTube ↗</a></div>` : ""}
     <div class="notes">
       <div class="box"><h4>En esta clase</h4>${pts.length?`<ul>${pts.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>`:`<p style="color:var(--muted);font-size:14px">Sin notas todavía.</p>`}</div>
       <div class="box"><h4>Detalles</h4>
@@ -404,19 +407,23 @@ function lessonForm(l){
       <div class="field"><label for="f-min">Duración (min)</label><input id="f-min" type="number" min="1" value="${esc(l.minutes||"")}"></div>
       <div class="field"><label for="f-lvl">Nivel</label><select id="f-lvl">${optList([["Básico","Básico"],["Intermedio","Intermedio"],["Avanzado","Avanzado"]], l.level||"Básico")}</select></div>
       <div class="field"><label for="f-ord">Orden en el módulo</label><input id="f-ord" type="number" value="${esc(l.order??"")}"></div>
-      <div class="field full"><label for="f-file">Vídeo de la clase</label>
+      <div class="field full"><label for="f-url">Enlace de YouTube</label><input id="f-url" type="url" placeholder="https://youtu.be/…" value="${esc(l.video?.url?"":(l.videoUrl||""))}">
+        <div class="upload-note">Sube el vídeo a YouTube como <b>«No listado»</b> y pega aquí su enlace (Compartir → Copiar enlace): se verá dentro de tu página. Si lo pones como <b>«Privado»</b>, tus alumnos lo abrirán en YouTube con el Gmail que invitaste.</div></div>
+${VIDEO_UPLOAD?`      <div class="field full"><label for="f-file">Vídeo de la clase</label>
         ${l.video?.url?`<div class="upload-note" style="margin:0 0 8px;color:var(--ok)">✓ Esta clase ya tiene un vídeo subido${l.video.name?` (${esc(l.video.name)})`:""}. Si eliges otro, lo reemplaza.</div>`:""}
         <input id="f-file" type="file" accept="video/*">
         <div class="upload-note">Elige el vídeo desde tu celular o computadora. Mejor en MP4. Mientras se sube, no cierres esta ventana.</div>
         <div id="f-prog" hidden style="margin-top:10px"><progress max="100" value="0" style="width:100%;accent-color:var(--accent)"></progress><div class="upload-note" id="f-pct"></div></div></div>
+`:""}
       <div class="field full"><label for="f-pts">Puntos de la clase (uno por línea)</label><textarea id="f-pts">${esc((l.points||[]).join("\n"))}</textarea></div>
       <label class="check full"><input type="checkbox" id="f-new" ${l.isNew?"checked":""}> Marcar como «Nueva»</label>
     </form>${formFoot(isNew)}`, b=>{
     const st = b.querySelector("#f-st");
     b.querySelector("#f").onsubmit = e=>e.preventDefault();
     b.querySelector("#f-save").onclick = async ev=>{
-      const title = b.querySelector("#f-title").value.trim(), file = b.querySelector("#f-file").files[0];
+      const title = b.querySelector("#f-title").value.trim(), file = b.querySelector("#f-file")?.files[0], url = b.querySelector("#f-url").value.trim();
       if(!title) return fail(st,"Escribe un título.");
+      if(url && !safeUrl(url)) return fail(st,"El enlace debe empezar por https://");
       if(file && !/^video\//.test(file.type||"video/")) return fail(st,"Ese archivo no es un vídeo.");
       if(file && file.size > 4*1024**3) return fail(st,"El vídeo pesa más de 4 GB. Expórtalo en menor calidad (720p o 1080p).");
       ev.target.disabled = true; st.className="status";
@@ -424,7 +431,7 @@ function lessonForm(l){
         title, module: b.querySelector("#f-mod").value, minutes: +b.querySelector("#f-min").value || null,
         level: b.querySelector("#f-lvl").value, order: b.querySelector("#f-ord").value===""?null:+b.querySelector("#f-ord").value,
         points: b.querySelector("#f-pts").value.split("\n").map(s=>s.trim()).filter(Boolean),
-        video: l.video || null, videoUrl: l.videoUrl || null,
+        video: url ? null : (l.video || null), videoUrl: url || (l.video ? null : (l.videoUrl || null)),
         isNew: b.querySelector("#f-new").checked, updatedAt: new Date().toISOString()
       };
       const oldPath = l.video?.path;
@@ -444,7 +451,7 @@ function lessonForm(l){
         }
         st.textContent = "Guardando…";
         isNew ? await S.fb.db.add("lessons", data) : await S.fb.db.set("lessons/"+l.id, data);
-        if(file && oldPath) S.fb.files.remove(oldPath).catch(()=>{});
+        if((file || url) && oldPath) S.fb.files.remove(oldPath).catch(()=>{});
         window.removeEventListener("beforeunload", guard);
         dlg.close();
       }catch(err){
